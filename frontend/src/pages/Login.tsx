@@ -38,7 +38,7 @@ function LiveFeed() {
   );
 }
 
-/** Estrutura comum das telas de acesso: painel de marca à esquerda, conteúdo à direita. */
+/** Estrutura comum das telas de acesso: faixa de marca no topo e conteúdo centralizado. */
 function AuthShell({
   eyebrow,
   headline,
@@ -53,8 +53,8 @@ function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-pine-800 p-12 text-paper lg:flex lg:flex-col lg:justify-between">
+    <div className="flex min-h-screen flex-col">
+      <section className="relative overflow-hidden bg-pine-800 px-5 py-7 text-paper sm:px-10 sm:py-9 lg:px-12">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
           style={{
@@ -63,44 +63,44 @@ function AuthShell({
           }}
           aria-hidden="true"
         />
-        <div className="relative flex animate-rise items-center gap-3">
-          <Logo className="h-11 w-11 rounded-xl ring-1 ring-white/15" />
-          <span className="font-display text-[26px] font-semibold">Estoca</span>
-        </div>
-
-        <div className="relative max-w-lg">
-          {eyebrow && (
-            <p className="mb-4 animate-rise text-[13px] font-semibold uppercase tracking-wider text-amber-300">{eyebrow}</p>
-          )}
-          <h1 className="animate-rise font-display text-[50px] font-semibold leading-[1.05] tracking-tight" style={{ animationDelay: "80ms" }}>
-            {headline}
-          </h1>
-          <p className="mt-5 animate-rise text-[17px] leading-relaxed text-pine-100" style={{ animationDelay: "160ms" }}>
-            {text}
-          </p>
-          <ul className="mt-9 space-y-4">
-            {items.map((f, i) => (
-              <li key={f.text} className="flex animate-rise items-center gap-3.5 text-[15.5px] text-paper" style={{ animationDelay: `${240 + i * 90}ms` }}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-amber-300">
-                  <Icon name={f.icon} className="h-[18px] w-[18px]" />
-                </span>
-                {f.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="relative max-w-md animate-rise" style={{ animationDelay: "520ms" }}>
-          <LiveFeed />
+        <div className="relative mx-auto max-w-6xl">
+          <div className="flex animate-rise items-center gap-3">
+            <Logo className="h-10 w-10 rounded-xl ring-1 ring-white/15" />
+            <span className="font-display text-[24px] font-semibold">Estoca</span>
+          </div>
+          <div className="mt-6 grid gap-7 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+            <div className="max-w-2xl">
+              {eyebrow && (
+                <p className="mb-3 animate-rise text-[13px] font-semibold uppercase tracking-wider text-amber-300">{eyebrow}</p>
+              )}
+              <h1 className="animate-rise font-display text-[34px] font-semibold leading-[1.08] tracking-tight sm:text-[42px]" style={{ animationDelay: "80ms" }}>
+                {headline}
+              </h1>
+              <p className="mt-3 animate-rise text-[15px] leading-relaxed text-pine-100 sm:text-[16px]" style={{ animationDelay: "160ms" }}>
+                {text}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <ul className="grid gap-3 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
+                {items.map((f, i) => (
+                  <li key={f.text} className="flex animate-rise items-center gap-3 text-[14px] text-paper" style={{ animationDelay: `${240 + i * 90}ms` }}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-amber-300">
+                      <Icon name={f.icon} className="h-[18px] w-[18px]" />
+                    </span>
+                    {f.text}
+                  </li>
+                ))}
+              </ul>
+              <div className="animate-rise sm:col-span-2 lg:col-span-1" style={{ animationDelay: "520ms" }}>
+                <LiveFeed />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="flex items-center justify-center px-5 py-10 sm:px-10">
+      <section className="flex flex-1 items-center justify-center px-5 py-10 sm:px-10">
         <div className="w-full max-w-md animate-rise">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <Logo className="h-9 w-9" />
-            <span className="font-display text-[22px] font-semibold">Estoca</span>
-          </div>
           {children}
         </div>
       </section>
