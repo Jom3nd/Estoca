@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    @apply bg-pine-200 text-pine-900;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-pine-400 ring-offset-2 ring-offset-paper;
+  }
+  button {
+    @apply transition-all duration-150;
+  }
+  input, select, textarea {
+    @apply font-sans;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-paper-3/80 bg-white shadow-soft;
+  }
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift;
+  }
+  .label {
+    @apply mb-1.5 block text-[12px] font-semibold uppercase tracking-wide text-ink-3;
+  }
+  .input {
+    @apply w-full rounded-xl border border-paper-3 bg-white px-3.5 py-2.5 text-[14.5px] text-ink placeholder:text-ink-4 transition-all duration-150 hover:border-ink-4 focus:border-pine-400 focus:outline-none focus:ring-4 focus:ring-pine-100;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #D9D2C3 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

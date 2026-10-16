@@ -1,0 +1,65 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Fraunces"', "ui-serif", "Georgia", "serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+      },
+      colors: {
+        paper: { DEFAULT: "#FAF8F4", 2: "#F3EFE8", 3: "#EAE4D9" },
+        ink: { DEFAULT: "#16231F", 2: "#3C4A45", 3: "#6B7873", 4: "#98A39E" },
+        pine: {
+          50: "#EEF6F3",
+          100: "#D5EBE3",
+          200: "#A9D6C8",
+          300: "#76BBA7",
+          400: "#439C84",
+          500: "#2A7E69",
+          600: "#1F6556",
+          700: "#1A5146",
+          800: "#163F37",
+          900: "#0F2B26",
+        },
+        amber: {
+          50: "#FFF8EB",
+          100: "#FDEBC8",
+          200: "#FBD68F",
+          300: "#F6BB52",
+          400: "#EFA12A",
+          500: "#DB8618",
+          600: "#B96812",
+          700: "#8F4F0B",
+        },
+        clay: { 50: "#FDF1EE", 100: "#F9DDD5", 500: "#D2573B", 600: "#B3432A" },
+        sky: { 50: "#EEF4FB", 100: "#D6E4F5", 500: "#3B78C2", 600: "#2E61A3" },
+      },
+      boxShadow: {
+        soft: "0 1px 2px rgba(22,35,31,.04), 0 4px 16px -4px rgba(22,35,31,.08)",
+        lift: "0 2px 4px rgba(22,35,31,.05), 0 12px 32px -8px rgba(22,35,31,.14)",
+        pop: "0 8px 16px -4px rgba(22,35,31,.1), 0 24px 56px -12px rgba(22,35,31,.28)",
+      },
+      keyframes: {
+        rise: { "0%": { opacity: "0", transform: "translateY(10px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
+        fade: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
+        pop: { "0%": { opacity: "0", transform: "scale(.96) translateY(6px)" }, "100%": { opacity: "1", transform: "scale(1) translateY(0)" } },
+        slideIn: { "0%": { opacity: "0", transform: "translateX(24px)" }, "100%": { opacity: "1", transform: "translateX(0)" } },
+        slideRight: { "0%": { transform: "translateX(100%)" }, "100%": { transform: "translateX(0)" } },
+        pulseDot: { "0%,100%": { opacity: "1" }, "50%": { opacity: ".35" } },
+        draw: { "0%": { strokeDashoffset: "1" }, "100%": { strokeDashoffset: "0" } },
+      },
+      animation: {
+        rise: "rise .5s cubic-bezier(.2,.7,.2,1) both",
+        fade: "fade .3s ease both",
+        pop: "pop .22s cubic-bezier(.2,.8,.2,1) both",
+        slideIn: "slideIn .3s cubic-bezier(.2,.8,.2,1) both",
+        slideRight: "slideRight .32s cubic-bezier(.2,.8,.2,1) both",
+        pulseDot: "pulseDot 2s ease-in-out infinite",
+        draw: "draw 1.1s ease-out both",
+      },
+    },
+  },
+  plugins: [],
+};
