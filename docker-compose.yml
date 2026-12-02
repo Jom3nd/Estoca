@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: estoca
+      POSTGRES_USER: estoca
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-estoca-local}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estoca -d estoca"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      ESTOCA_DATABASE_URL: postgresql+psycopg://estoca:${POSTGRES_PASSWORD:-estoca-local}@db:5432/estoca
+      ESTOCA_SECRET_KEY: ${ESTOCA_SECRET_KEY:?Set ESTOCA_SECRET_KEY to a random value of at least 32 characters}
+      ESTOCA_BACKEND_CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

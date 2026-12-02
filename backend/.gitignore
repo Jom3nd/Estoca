@@ -1,0 +1,6 @@
+.env
+config.b64
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
