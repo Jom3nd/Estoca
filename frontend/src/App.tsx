@@ -12,6 +12,7 @@ import { Customers } from "./pages/Customers";
 import { Proposals } from "./pages/Proposals";
 import { Orders } from "./pages/Orders";
 import { Reports } from "./pages/Reports";
+import { Users } from "./pages/Users";
 
 export default function App() {
   const { user } = useStore();
@@ -19,17 +20,18 @@ export default function App() {
 
   const allowed = user ? NAV[user.role].some((n) => n.path === route.path) : false;
   const inAuthArea = route.path === "/entrar" || route.path.startsWith("/entrar/");
+  const homePath = user?.role === "admin" ? "/usuarios" : "/";
 
   useEffect(() => {
     if (!user && !inAuthArea) navigate("/entrar");
-    if (user && !allowed) navigate("/");
-  }, [user, allowed, inAuthArea]);
+    if (user && !allowed) navigate(homePath);
+  }, [user, allowed, inAuthArea, homePath]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [route.path]);
 
-  /* Sem sessão: cada perfil entra pelo seu próprio portal (/entrar/gerente, /entrar/vendedor, /entrar/cliente). */
+  /* Sem sessão: cada perfil entra pelo seu próprio portal (/entrar/<perfil>). */
   if (!user) {
     const slug = route.path.split("/")[2] ?? "";
     return isRole(slug) ? <PortalLogin key={slug} role={slug} /> : <PortalChooser />;
@@ -55,6 +57,9 @@ export default function App() {
       break;
     case "/relatorios":
       page = <Reports />;
+      break;
+    case "/usuarios":
+      page = <Users />;
       break;
     default:
       page = <Dashboard />;

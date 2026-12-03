@@ -17,6 +17,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { path: "/pedidos", label: "Pedidos", icon: "truck" },
     { path: "/relatorios", label: "Relatórios", icon: "chart" },
   ],
+  admin: [{ path: "/usuarios", label: "Usuários", icon: "users" }],
   vendedor: [
     { path: "/", label: "Painel", icon: "home" },
     { path: "/produtos", label: "Disponibilidade", icon: "box" },
@@ -32,6 +33,7 @@ export const NAV: Record<Role, NavItem[]> = {
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
+  admin: "Administrador",
   gerente: "Gerente",
   vendedor: "Vendedor",
   cliente: "Cliente",

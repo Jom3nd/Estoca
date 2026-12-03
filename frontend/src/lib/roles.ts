@@ -1,7 +1,7 @@
 import type { IconName } from "../components/ui";
 import type { Role } from "./types";
 
-export const ROLES: Role[] = ["gerente", "vendedor", "cliente"];
+export const ROLES: Role[] = ["admin", "gerente", "vendedor", "cliente"];
 
 export const isRole = (v: string): v is Role => (ROLES as string[]).includes(v);
 
@@ -17,6 +17,20 @@ export interface RoleInfo {
 }
 
 export const ROLE_INFO: Record<Role, RoleInfo> = {
+  admin: {
+    role: "admin",
+    title: "Administrador",
+    portal: "Portal do Administrador",
+    headline: "Acessos organizados e seguros.",
+    text: "Gerencie as contas de acesso da equipe e dos clientes.",
+    icon: "shield",
+    demoEmail: "",
+    abilities: [
+      { icon: "users", text: "Crie contas com o perfil adequado" },
+      { icon: "edit", text: "Atualize os dados dos usuários" },
+      { icon: "trash", text: "Remova acessos quando necessário" },
+    ],
+  },
   gerente: {
     role: "gerente",
     title: "Gerente",

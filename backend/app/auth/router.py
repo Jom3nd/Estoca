@@ -2,14 +2,16 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.models import RefreshToken
 from app.auth.security import (
     _token_digest,
+    authorize,
     create_access_token,
     get_current_user,
     hash_password,
@@ -21,12 +23,14 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
 from app.schemas.auth.register import (
+    CreateUserRequest,
     LoginRequest,
     LoginResponse,
     RefreshTokenRequest,
     RefreshTokenResponse,
     RegisterRequest,
     RegisterResponse,
+    UpdateUserRequest,
     UserInfo,
 )
 
@@ -68,6 +72,110 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="E-mail já cadastrado.")
     return response
+
+
+@router.get("/users", response_model=list[UserInfo])
+def list_users(
+    db: Session = Depends(get_db),
+    _: dict = Depends(authorize(["admin"])),
+):
+    users = db.query(User).order_by(User.created_at.desc(), User.id.desc()).all()
+    return [user.to_dict() for user in users]
+
+
+@router.post("/users", response_model=UserInfo, status_code=status.HTTP_201_CREATED)
+def create_user(
+    request: CreateUserRequest,
+    db: Session = Depends(get_db),
+    _: dict = Depends(authorize(["admin"])),
+):
+    user = User(
+        email=str(request.email).lower(),
+        full_name=request.full_name.strip(),
+        hashed_password=hash_password(request.password),
+        role=request.role,
+        is_superuser=request.role in {"admin", "gerente"},
+    )
+    db.add(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="E-mail já cadastrado.")
+    return user.to_dict()
+
+
+@router.patch("/users/{user_id}", response_model=UserInfo)
+def update_user(
+    user_id: int,
+    request: UpdateUserRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(authorize(["admin"])),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado.")
+    if user.id == current_user["id"] and request.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Você não pode remover seu próprio acesso de administrador.",
+        )
+    if user.role == "admin" and request.role != "admin":
+        active_admins = db.query(User).filter(User.role == "admin", User.is_active.is_(True)).count()
+        if active_admins <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="O último administrador ativo não pode perder esse perfil.",
+            )
+
+    user.email = str(request.email).lower()
+    user.full_name = request.full_name.strip()
+    user.role = request.role
+    user.is_superuser = request.role in {"admin", "gerente"}
+    if request.password:
+        user.hashed_password = hash_password(request.password)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="E-mail já cadastrado.")
+    return user.to_dict()
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(authorize(["admin"])),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado.")
+    if user.id == current_user["id"]:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Você não pode excluir sua própria conta de administrador.",
+        )
+    if user.role == "admin":
+        active_admins = db.query(User).filter(User.role == "admin", User.is_active.is_(True)).count()
+        if active_admins <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="O último administrador ativo não pode ser excluído.",
+            )
+
+    db.delete(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Este usuário possui registros vinculados e não pode ser excluído.",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/login", response_model=LoginResponse)

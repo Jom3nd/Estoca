@@ -132,7 +132,7 @@ export function PortalChooser() {
       </p>
 
       <div className="mt-7 grid gap-3">
-        {ROLES.map((role, i) => {
+        {ROLES.filter((role) => role !== "admin").map((role, i) => {
           const info = ROLE_INFO[role];
           return (
             <button
@@ -154,6 +154,14 @@ export function PortalChooser() {
           );
         })}
       </div>
+
+      <button
+        type="button"
+        onClick={() => navigate("/entrar/admin")}
+        className="mt-4 w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-pine-700 transition-colors hover:bg-pine-50"
+      >
+        Entrar como administrador
+      </button>
 
       <p className="mt-6 flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-3">
         <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0 text-pine-500" />
@@ -221,14 +229,14 @@ export function PortalLogin({ role }: { role: Role }) {
           return setError(`Esse e-mail pertence a um acesso de ${ROLE_LABEL[found.role]}, não de ${ROLE_LABEL[role]}.`);
         }
         // Demo login
-        storeLogin(found.id);
+        storeLogin(found);
         toast("ok", "Login de demonstração bem-sucedido.");
         navigate(`/entrar/${role}`);
       } else {
         // API success - user is logged in
-        if (result.id) {
-          storeLogin(result.id);
-          navigate(`/entrar/${role}`);
+        if (result.user) {
+          storeLogin(result.user);
+          navigate(result.user.role === "admin" ? "/usuarios" : "/");
         } else {
           setError("O servidor não retornou o usuário autenticado.");
         }
@@ -285,11 +293,23 @@ export function PortalLogin({ role }: { role: Role }) {
           </div>
         )}
 
-        <Button type="submit" className="w-full py-3 text-[15px]" disabled={loading} icon={loading ? undefined : "arrow"}>
-          {loading ? "Entrando…" : "Entrar"}
-        </Button>
+        <div className="space-y-2.5">
+          <Button type="submit" className="w-full py-3 text-[15px]" disabled={loading} icon={loading ? undefined : "arrow"}>
+            {loading ? "Entrando…" : "Entrar"}
+          </Button>
+          {role !== "admin" && (
+            <button
+              type="button"
+              onClick={() => navigate("/entrar/admin")}
+              className="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-pine-700 transition-colors hover:bg-pine-50"
+            >
+              Entrar como administrador
+            </button>
+          )}
+        </div>
       </form>
 
+      {role !== "admin" && (
       <div className="mt-6 rounded-2xl border border-dashed border-pine-300 bg-pine-50/70 p-4">
         <div className="flex items-start gap-3">
           <Icon name="spark" className="mt-0.5 h-5 w-5 shrink-0 text-pine-600" />
@@ -302,6 +322,7 @@ export function PortalLogin({ role }: { role: Role }) {
           <Button size="sm" variant="secondary" onClick={fillDemo}>Preencher</Button>
         </div>
       </div>
+      )}
     </AuthShell>
   );
 }

@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 os.environ["ESTOCA_DATABASE_URL"] = os.environ.get(
     "ESTOCA_TEST_DATABASE_URL",
-    "postgresql+psycopg://estoca:estoca-local@127.0.0.1:5432/estoca_test",
+    "postgresql+psycopg://estoca:estoca-local@127.0.0.1:5433/estoca_test",
 )
 test_database = make_url(os.environ["ESTOCA_DATABASE_URL"]).database
 if not test_database or not test_database.endswith("_test"):
@@ -62,6 +62,23 @@ def other_staff_headers():
             full_name="Outro gerente",
             hashed_password="not-used-in-this-fixture",
             role="gerente",
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        token = create_access_token(user)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_headers():
+    with SessionLocal() as db:
+        user = User(
+            email="root-admin@example.com",
+            full_name="Administrador de Teste",
+            hashed_password="not-used-in-this-fixture",
+            role="admin",
+            is_superuser=True,
         )
         db.add(user)
         db.commit()

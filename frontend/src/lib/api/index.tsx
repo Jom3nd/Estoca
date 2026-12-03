@@ -2,8 +2,9 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { loginAPI, registerAPI, logoutAPI, getAccessToken, getRefreshToken, isAuthenticated, refreshTokenAPI } from "./auth";
+import type { User } from "../types";
 
-export type Res = { ok: true; id?: string } | { ok: false; error: string };
+export type Res = { ok: true; id?: string; user?: User; users?: User[] } | { ok: false; error: string };
 
 interface ApiContextValue {
   login: (email: string, password: string) => Promise<Res>;

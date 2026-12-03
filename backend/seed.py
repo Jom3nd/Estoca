@@ -1,4 +1,4 @@
-"""Provision the first manager from environment variables, without default credentials."""
+"""Provision an initial administrator or staff account from environment variables."""
 
 import os
 
@@ -10,6 +10,7 @@ from app.models import Customer, Movement, Notice, Order, OrderItem, OrderStatus
 
 
 def main() -> None:
+
     email = os.getenv("ESTOCA_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
     password = os.getenv("ESTOCA_BOOTSTRAP_ADMIN_PASSWORD", "")
     full_name = os.getenv("ESTOCA_BOOTSTRAP_ADMIN_NAME", "").strip()
@@ -19,8 +20,8 @@ def main() -> None:
             "Defina ESTOCA_BOOTSTRAP_ADMIN_EMAIL, ESTOCA_BOOTSTRAP_ADMIN_PASSWORD "
             "(mínimo 12 caracteres) e ESTOCA_BOOTSTRAP_ADMIN_NAME."
         )
-    if role not in {"gerente", "vendedor"}:
-        raise SystemExit("ESTOCA_BOOTSTRAP_ROLE deve ser gerente ou vendedor.")
+    if role not in {"admin", "gerente", "vendedor"}:
+        raise SystemExit("ESTOCA_BOOTSTRAP_ROLE deve ser admin, gerente ou vendedor.")
 
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
@@ -33,7 +34,7 @@ def main() -> None:
                 full_name=full_name,
                 hashed_password=hash_password(password),
                 role=role,
-                is_superuser=role == "gerente",
+                is_superuser=role in {"admin", "gerente"},
             )
         )
         db.commit()

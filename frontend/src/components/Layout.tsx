@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useStore } from "../lib/store";
+import { useApi } from "../lib/api";
 import { NAV, ROLE_LABEL } from "../lib/nav";
 import { navigate, useRoute } from "../lib/router";
 import { timeAgo } from "../lib/format";
@@ -9,8 +10,15 @@ import { Avatar, Button, Empty, Icon, Logo, cx, type IconName } from "./ui";
 
 function SidebarBody({ onNavigate }: { onNavigate: () => void }) {
   const { user, products, proposals, logout } = useStore();
+  const { logout: logoutApi } = useApi();
   const route = useRoute();
   if (!user) return null;
+  const handleLogout = () => {
+    void logoutApi();
+    logout();
+    navigate("/entrar");
+    onNavigate();
+  };
 
   const count = (path: string): number => {
     if (path === "/produtos" && user.role === "gerente") return products.filter((p) => p.stock <= p.min).length;
@@ -71,7 +79,7 @@ function SidebarBody({ onNavigate }: { onNavigate: () => void }) {
         </div>
         <button
           type="button"
-          onClick={logout}
+          onClick={handleLogout}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-[13px] font-semibold text-pine-100 hover:bg-white/[0.1] hover:text-white"
         >
           <Icon name="logout" className="h-4 w-4" />
@@ -181,7 +189,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
     if (!user) return [];
     const term = q.trim().toLowerCase();
     const match = (s: string) => !term || s.toLowerCase().includes(term);
-    const staff = user.role !== "cliente";
+    const staff = user.role === "gerente" || user.role === "vendedor";
     const out: Cmd[] = [];
 
     for (const n of NAV[user.role]) {
@@ -343,22 +351,24 @@ export function Layout({ children }: { children: ReactNode }) {
             <button type="button" aria-label="Buscar" onClick={() => setPaletteOpen(true)} className="rounded-xl p-2 text-ink-2 hover:bg-paper-2 sm:hidden">
               <Icon name="search" />
             </button>
-            <button
-              type="button"
-              aria-label={unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações"}
-              onClick={() => setNoticesOpen(true)}
-              className="relative rounded-xl p-2 text-ink-2 hover:bg-paper-2"
-            >
-              <Icon name="bell" />
-              {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 animate-pulseDot rounded-full bg-amber-400 ring-2 ring-paper" />}
-            </button>
+            {user?.role !== "admin" && (
+              <button
+                type="button"
+                aria-label={unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações"}
+                onClick={() => setNoticesOpen(true)}
+                className="relative rounded-xl p-2 text-ink-2 hover:bg-paper-2"
+              >
+                <Icon name="bell" />
+                {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 animate-pulseDot rounded-full bg-amber-400 ring-2 ring-paper" />}
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">{children}</main>
 
-      <NoticesPanel open={noticesOpen} onClose={() => setNoticesOpen(false)} />
+      {user?.role !== "admin" && <NoticesPanel open={noticesOpen} onClose={() => setNoticesOpen(false)} />}
       <Palette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );

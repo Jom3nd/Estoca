@@ -24,8 +24,9 @@ WORKDIR /app
 RUN groupadd -r appuser && useradd -r -g appuser -m appuser
 
 # Copia apenas o necessário da etapa de build
-COPY --from=build /app ./app
+COPY --from=build /app/app ./app
 COPY --from=build /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY seed.py ./seed.py
 
 # Define usuário não-root
 USER appuser
@@ -34,4 +35,4 @@ USER appuser
 EXPOSE 8000
 
 # Comando de início
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

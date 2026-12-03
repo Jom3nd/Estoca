@@ -20,6 +20,7 @@ const fail = (error: string): Res => ({ ok: false, error });
 
 interface AppState {
   session: string | null;
+  sessionUser: User | null;
   users: User[];
   products: Product[];
   customers: Customer[];
@@ -37,13 +38,17 @@ function load(): AppState {
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.orders)) {
-        return { ...parsed, users: Array.isArray(parsed.users) ? parsed.users : [] };
+        return {
+          ...parsed,
+          sessionUser: parsed.sessionUser ?? null,
+          users: Array.isArray(parsed.users) ? parsed.users : [],
+        };
       }
     }
   } catch {
     /* ignora armazenamento corrompido */
   }
-  return { session: null, users: [], ...buildSeed() };
+  return { session: null, sessionUser: null, users: [], ...buildSeed() };
 }
 
 const uid = (p: string) => `${p}${Math.random().toString(36).slice(2, 9)}`;
@@ -120,8 +125,9 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 };
 
 interface Actions {
-  login: (userId: string) => void;
+  login: (user: User) => void;
   logout: () => void;
+  updateCurrentUser: (user: User) => void;
   saveProduct: (input: ProductInput) => Res;
   deleteProduct: (id: string) => Res;
   moveStock: (productId: string, type: MovementType, qty: number, note: string) => Res;
@@ -165,13 +171,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     const me = (): User | null => {
       const s = ref.current;
-      return s.users.find((u) => u.id === s.session) ?? null;
+      return s.sessionUser ?? s.users.find((u) => u.id === s.session) ?? null;
     };
     const actor = () => me()?.name ?? "Sistema";
 
     return {
-      login: (userId) => commit({ ...ref.current, session: userId }),
-      logout: () => commit({ ...ref.current, session: null }),
+      login: (user) => commit({ ...ref.current, session: user.id, sessionUser: user }),
+      logout: () => commit({ ...ref.current, session: null, sessionUser: null }),
+      updateCurrentUser: (user) => commit({ ...ref.current, sessionUser: user }),
 
       saveProduct: (input) => {
         const s = ref.current;
@@ -387,7 +394,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         commit({ ...s, notices: s.notices.map((n) => (set.has(n.id) ? { ...n, read: true } : n)) });
       },
 
-      resetDemo: () => commit({ session: ref.current.session, users: [], ...buildSeed() }),
+      resetDemo: () =>
+        commit({
+          session: ref.current.session,
+          sessionUser: ref.current.sessionUser,
+          users: [],
+          ...buildSeed(),
+        }),
     };
   }, []);
 
@@ -401,7 +414,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       proposals: state.proposals,
       orders: state.orders,
       notices: state.notices,
-      user: state.users.find((u) => u.id === state.session) ?? null,
+      user: state.sessionUser ?? state.users.find((u) => u.id === state.session) ?? null,
     }),
     [state, actions],
   );
