@@ -1,10 +1,10 @@
 # Estoca
 
-Sistema de gestão de estoque, clientes, propostas e pedidos. O projeto completo usa React/TypeScript no frontend, FastAPI no backend e PostgreSQL para persistência.
+Sistema de gestão de estoque, clientes, propostas e pedidos. O projeto completo usa React/TypeScript no frontend, FastAPI no backend e PostgreSQL para persistência. O banco pode ser local (Docker) ou compartilhado no Supabase.
 
-Este guia inicia a aplicação completa com Docker Compose. Não é necessário instalar Node.js, Python ou PostgreSQL no computador; apenas o Docker.
+Este guia inicia a aplicação completa com Docker Compose. Não é necessário instalar Node.js, Python ou PostgreSQL no computador; apenas o Docker. Se `ESTOCA_DATABASE_URL` apontar para o Supabase, as instâncias configuradas com a mesma URL compartilham os dados.
 
-O Compose deste repositório é destinado a desenvolvimento e demonstração local, não a uma publicação em produção.
+O Compose deste repositório é destinado a desenvolvimento e demonstração, não a uma publicação em produção.
 
 ## Pré-requisitos
 
@@ -57,7 +57,16 @@ No macOS/Linux, você pode usar:
 openssl rand -hex 32
 ```
 
-Copie o valor gerado para `ESTOCA_SECRET_KEY` no `backend/.env`. Não compartilhe nem envie esse arquivo. O `POSTGRES_PASSWORD` é opcional para uso local; se não for definido, o Compose usa a senha de desenvolvimento `estoca-local`. Se definir uma senha própria, faça isso antes da primeira inicialização do banco: mudar essa variável depois não altera a senha guardada no volume existente. Para qualquer ambiente compartilhado ou publicado, defina uma senha própria e forte.
+Copie o valor gerado para `ESTOCA_SECRET_KEY` no `backend/.env`. Não compartilhe nem envie esse arquivo.
+
+### Usar um banco Supabase compartilhado
+
+1. No Supabase, abra **Connect** e copie a conexão PostgreSQL. Para ambientes IPv4, use o pooler em modo **Session**; a conexão direta depende de suporte IPv6 ou do adicional IPv4. Consulte a [documentação de conexão do Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
+2. No `backend/.env`, defina `ESTOCA_DATABASE_URL` com essa URL. Como o backend usa psycopg 3, o prefixo precisa ser `postgresql+psycopg://`; mantenha `sslmode=require` e codifique caracteres especiais da senha na URL.
+3. Antes do primeiro uso, execute o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) no SQL Editor do projeto. Ele cria as tabelas necessárias, inclui tokens de sessão e habilita RLS sem políticas abertas para a Data API.
+4. Configure a mesma `ESTOCA_DATABASE_URL` e a mesma `ESTOCA_SECRET_KEY` em cada instância que deve compartilhar os dados. Guarde ambas somente em arquivos `.env` locais ou em um gerenciador de segredos; nunca no frontend ou no Git.
+
+Se `ESTOCA_DATABASE_URL` ficar ausente, o Compose usa seu PostgreSQL local. A variável Supabase substitui apenas a conexão usada pelo backend; o volume local não é apagado e continua disponível como cópia dos dados anteriores.
 
 ## 3. Iniciar a aplicação
 
@@ -152,13 +161,14 @@ Iniciá-los novamente:
 docker compose --env-file backend/.env up -d
 ```
 
-O PostgreSQL persiste em um volume Docker local. Os dados não são compartilhados entre computadores ao copiar o código. **`docker compose down -v` apaga o banco e os dados locais**; use-o apenas se quiser realmente reiniciar o banco do zero.
+O PostgreSQL local persiste em um volume Docker. Ao usar o Supabase, os dados da aplicação ficam no banco remoto compartilhado; o volume local é mantido, não apagado. **`docker compose down -v` apaga o banco e os dados locais**; não use esse comando durante a migração ou se quiser preservar uma cópia local.
 
 ## Problemas comuns
 
 | Problema | Solução |
 | --- | --- |
 | `ESTOCA_SECRET_KEY` ausente ou curta | Defina no `backend/.env` um segredo aleatório com pelo menos 32 caracteres e recrie os serviços. |
+| Backend não conecta ao Supabase | Confirme que `ESTOCA_DATABASE_URL` está no `backend/.env`, usa `postgresql+psycopg://`, `sslmode=require` e uma conexão acessível pela rede (pooler Session para IPv4). |
 | Docker não conecta ou daemon indisponível | Inicie o Docker Desktop e tente novamente. |
 | Uma porta já está em uso | Libere `5433` (PostgreSQL), `8000` (API) ou `8080` (aplicação), ou altere o lado esquerdo do mapeamento correspondente em `docker-compose.yml`. |
 | Menu **Usuários** não aparece | Essa área é exclusiva do Administrador. Entre pelo portal `/entrar/admin`; a conta Gerente não tem acesso a ela. |

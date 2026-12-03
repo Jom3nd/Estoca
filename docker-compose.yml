@@ -22,7 +22,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      ESTOCA_DATABASE_URL: postgresql+psycopg://estoca:${POSTGRES_PASSWORD:-estoca-local}@db:5432/estoca
+      ESTOCA_DATABASE_URL: "${ESTOCA_DATABASE_URL:-postgresql+psycopg://estoca:${POSTGRES_PASSWORD:-estoca-local}@db:5432/estoca}"
       ESTOCA_SECRET_KEY: ${ESTOCA_SECRET_KEY:?Set ESTOCA_SECRET_KEY to a random value of at least 32 characters}
       ESTOCA_BACKEND_CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
     ports:
