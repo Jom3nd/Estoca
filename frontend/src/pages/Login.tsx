@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useStore } from "../lib/store";
 import { navigate } from "../lib/router";
+import { useApi } from "../lib/api";
 import { ROLE_LABEL } from "../lib/nav";
 import { ROLES, ROLE_INFO } from "../lib/roles";
 import type { Role } from "../lib/types";
@@ -119,6 +120,7 @@ export function PortalChooser() {
       headline="Seu estoque, em boas mãos."
       text="Do produto na prateleira ao pedido entregue, tudo conectado em um só lugar, com a clareza que sua equipe e seus clientes merecem."
       items={[
+
         { icon: "sliders", text: "Controle de entrada e saída com saldo sempre atualizado" },
         { icon: "file", text: "Propostas que viram pedidos em um clique" },
         { icon: "shield", text: "Cada perfil enxerga só o que precisa" },
@@ -176,13 +178,15 @@ export function PortalChooser() {
 /* ───────────────────────── Login de cada perfil ───────────────────────── */
 
 export function PortalLogin({ role }: { role: Role }) {
-  const { users, login } = useStore();
+  const { users, login: storeLogin } = useStore();
+  const toast = useToast();
   const info = ROLE_INFO[role];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [wrongRole, setWrongRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(false);
+  const { login: apiLogin, isAuthenticated } = useApi();
 
   const fillDemo = () => {
     setEmail(info.demoEmail);
@@ -191,20 +195,47 @@ export function PortalLogin({ role }: { role: Role }) {
     setWrongRole(null);
   };
 
+  // If already authenticated, redirect to dashboard
+  useEffect(() => {
+    if (isAuthenticated()) {
+      navigate("/dashboard");
+    }
+  }, [isAuthenticated]);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setError("");
     setWrongRole(null);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Digite um e-mail válido para continuar.");
     if (password.length < 4) return setError("A senha precisa ter pelo menos 4 caracteres.");
-    const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!found) return setError("Não encontramos esse e-mail. Confira os dados ou use o acesso de demonstração.");
-    if (found.role !== role) {
-      setWrongRole(found.role);
-      return setError(`Esse e-mail pertence a um acesso de ${ROLE_LABEL[found.role]}, não de ${ROLE_LABEL[role]}.`);
-    }
+
+    // Try API login first
     setLoading(true);
-    setTimeout(() => login(found.id), 550);
+    apiLogin(email, password).then((result) => {
+      if (!result.ok) {
+        // Fallback to demo mode if API fails
+        const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+        if (!found) return setError("Não encontramos esse e-mail. Confira os dados ou use o acesso de demonstração.");
+        if (found.role !== role) {
+          setWrongRole(found.role);
+          return setError(`Esse e-mail pertence a um acesso de ${ROLE_LABEL[found.role]}, não de ${ROLE_LABEL[role]}.`);
+        }
+        // Demo login
+        storeLogin(found.id);
+        toast("ok", "Login de demonstração bem-sucedido.");
+        navigate(`/entrar/${role}`);
+      } else {
+        // API success - user is logged in
+        if (result.id) {
+          storeLogin(result.id);
+          navigate(`/entrar/${role}`);
+        } else {
+          setError("O servidor não retornou o usuário autenticado.");
+        }
+      }
+    }).catch(() => {
+      setError("Erro de conexão. Tente novamente mais tarde.");
+    }).finally(() => setLoading(false));
   };
 
   return (
@@ -218,7 +249,7 @@ export function PortalLogin({ role }: { role: Role }) {
         Trocar perfil
       </button>
 
-      <div className="mb-5 flex items-center gap-3.5">
+      <div className="mb-5 flex items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pine-600 text-white">
           <Icon name={info.icon} className="h-6 w-6" />
         </span>

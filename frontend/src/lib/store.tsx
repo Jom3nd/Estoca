@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildSeed, type Persisted } from "../data/seed";
+import { buildSeed } from "../data/seed";
 import type {
   Customer,
   Item,
@@ -18,8 +18,15 @@ export type Res = { ok: true; id?: string } | { ok: false; error: string };
 const ok = (id?: string): Res => ({ ok: true, id });
 const fail = (error: string): Res => ({ ok: false, error });
 
-interface AppState extends Persisted {
+interface AppState {
   session: string | null;
+  users: User[];
+  products: Product[];
+  customers: Customer[];
+  movements: Movement[];
+  proposals: Proposal[];
+  orders: Order[];
+  notices: Notice[];
 }
 
 const KEY = "estoca:v1";
@@ -29,12 +36,14 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.orders)) return parsed;
+      if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.orders)) {
+        return { ...parsed, users: Array.isArray(parsed.users) ? parsed.users : [] };
+      }
     }
   } catch {
     /* ignora armazenamento corrompido */
   }
-  return { session: null, ...buildSeed() };
+  return { session: null, users: [], ...buildSeed() };
 }
 
 const uid = (p: string) => `${p}${Math.random().toString(36).slice(2, 9)}`;
@@ -378,7 +387,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         commit({ ...s, notices: s.notices.map((n) => (set.has(n.id) ? { ...n, read: true } : n)) });
       },
 
-      resetDemo: () => commit({ session: ref.current.session, ...buildSeed() }),
+      resetDemo: () => commit({ session: ref.current.session, users: [], ...buildSeed() }),
     };
   }, []);
 
