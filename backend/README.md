@@ -2,10 +2,12 @@
 
 API síncrona em FastAPI/SQLAlchemy com PostgreSQL. Os recursos de negócio ficam sob `/api/v1`; a documentação OpenAPI fica em `/docs`.
 
+Para iniciar a aplicação completa, incluindo o frontend, siga o [guia principal](../README.md). As instruções abaixo são para desenvolvimento e testes do backend.
+
 ## Configuração local
 
 1. Crie um ambiente virtual e instale as dependências com `pip install -r requirements.txt`.
-2. Copie `.env.example` para `.env` e substitua `ESTOCA_SECRET_KEY` por um segredo aleatório com pelo menos 32 caracteres.
+2. Copie `.env.example` para `.env` e defina `ESTOCA_SECRET_KEY` como um segredo aleatório com pelo menos 32 caracteres.
 3. Configure `ESTOCA_DATABASE_URL` para um PostgreSQL disponível.
 4. Inicie a API a partir deste diretório: `uvicorn app.main:app --reload`.
 
@@ -13,18 +15,18 @@ O serviço cria as tabelas ausentes na inicialização. Para ambientes que exige
 
 ## Compose
 
-Defina `ESTOCA_SECRET_KEY` no ambiente do terminal ou no `.env` da raiz e execute `docker compose up --build`. Na inicialização de um volume PostgreSQL novo, o Compose cria também o banco isolado `estoca_test` para testes.
+Na raiz do projeto, execute `docker compose --env-file backend/.env up --build -d`. A configuração do arquivo `backend/.env` e a criação da conta inicial estão no [guia principal](../README.md).
 
-## Primeiro gerente
+## Conta inicial de equipe
 
-O cadastro público cria somente contas de cliente. Para provisionar gerente/vendedor, com o PostgreSQL ativo, defina `ESTOCA_BOOTSTRAP_ADMIN_EMAIL`, `ESTOCA_BOOTSTRAP_ADMIN_PASSWORD` (mínimo de 12 caracteres), `ESTOCA_BOOTSTRAP_ADMIN_NAME` e, opcionalmente, `ESTOCA_BOOTSTRAP_ROLE` (`gerente` por padrão), depois execute `python seed.py`. Não use credenciais padrão nem compartilhe esses valores.
+O cadastro público cria somente contas de cliente. O seed cria uma conta inicial de equipe uma única vez; consulte o [passo a passo para criar o primeiro Administrador](../README.md#4-criar-a-primeira-conta-de-equipe). Administradores podem gerenciar contas pela interface.
 
 ## Testes
 
 Os testes usam exclusivamente um banco PostgreSQL separado, `estoca_test`; nunca configure `ESTOCA_TEST_DATABASE_URL` para uma base de produção ou desenvolvimento. Inicie o Compose e execute:
 
 ```powershell
-$env:ESTOCA_TEST_DATABASE_URL = "postgresql+psycopg://estoca:estoca-local@127.0.0.1:5432/estoca_test"
+$env:ESTOCA_TEST_DATABASE_URL = "postgresql+psycopg://estoca:estoca-local@127.0.0.1:5433/estoca_test"
 pytest
 ```
 
